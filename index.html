@@ -94,10 +94,23 @@
       position: fixed;
       top: 0;
       right: 26px;
-      z-index: 25;
-      pointer-events: none;
+      z-index: 40;
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
       transform-origin: top center;
       animation: spideySwing 3.6s ease-in-out infinite;
+    }
+
+    .spidey-hang.dragging {
+      animation: none;
+      cursor: grabbing;
+    }
+
+    .spidey-hang.snapping {
+      animation: none;
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     @keyframes spideySwing {
@@ -427,10 +440,10 @@
 </head>
 <body>
   <div class="burst" id="burst"></div>
-  <div class="spidey-hang" aria-hidden="true">
-    <svg width="78" height="145" viewBox="0 0 80 150">
-      <line x1="40" y1="0" x2="40" y2="72" stroke="rgba(255,255,255,0.75)" stroke-width="2" stroke-dasharray="4 2" />
-      <g transform="translate(40,100)">
+  <div class="spidey-hang" id="spideyHang" title="Drag Spidey!">
+    <svg id="spideySvg" width="84" height="150" viewBox="0 0 80 150" style="overflow: visible;">
+      <line id="spideyWeb" x1="40" y1="0" x2="40" y2="72" stroke="rgba(255,255,255,0.8)" stroke-width="2.2" stroke-dasharray="4 2" />
+      <g id="spideyBody" transform="translate(40,100)">
         <path d="M-10,-24 Q-20,-34 -12,-42" fill="none" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
         <path d="M10,-24 Q20,-34 12,-42" fill="none" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
         <ellipse cx="0" cy="-12" rx="15" ry="18" fill="#e62429"/>
@@ -537,7 +550,7 @@
         </div>
 
         <div id="finalProposal" style="display: none;">
-          <div class="big-q">Tanwie, will you be mine? ❤️</div>
+          <div class="big-q">Tanwie, will you be my forever friend? ❤️</div>
           <div class="choices">
             <button class="btn btn-yes" id="yesBtn" type="button">Yes! ❤️⚡</button>
             <button class="btn btn-think" id="thinkBtn" type="button" tabindex="-1">Let me think 🌙</button>
@@ -733,6 +746,55 @@
       const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
       if (dist < 85) dodgeThinkBtn();
     });
+    // Elastic Spider-Man drag & snap-back
+    const spideyHang = document.getElementById('spideyHang');
+    const spideyWeb = document.getElementById('spideyWeb');
+    const spideyBody = document.getElementById('spideyBody');
+    let spideyDragging = false;
+    let startX = 0;
+    let startY = 0;
+
+    function setSpideyOffset(dx, dy) {
+      // Elastic rubber resistance
+      const ex = dx * 0.85;
+      const ey = dy * 0.85;
+      const tilt = Math.max(-25, Math.min(25, -ex * 0.14));
+      spideyWeb.setAttribute('x2', String(40 + ex));
+      spideyWeb.setAttribute('y2', String(Math.max(12, 72 + ey)));
+      spideyBody.setAttribute('transform', `translate(${40 + ex},${100 + ey}) rotate(${tilt})`);
+    }
+
+    spideyHang.addEventListener('pointerdown', (e) => {
+      spideyDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      spideyHang.classList.remove('snapping');
+      spideyHang.classList.add('dragging');
+      spideyBody.style.transition = 'none';
+      spideyWeb.style.transition = 'none';
+      spideyHang.setPointerCapture(e.pointerId);
+    });
+
+    spideyHang.addEventListener('pointermove', (e) => {
+      if (!spideyDragging) return;
+      const dx = Math.max(-220, Math.min(80, e.clientX - startX));
+      const dy = Math.max(-30, Math.min(260, e.clientY - startY));
+      setSpideyOffset(dx, dy);
+    });
+
+    function releaseSpidey() {
+      if (!spideyDragging) return;
+      spideyDragging = false;
+      spideyHang.classList.remove('dragging');
+      spideyBody.style.transition = 'transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1)';
+      spideyWeb.style.transition = 'all 0.55s cubic-bezier(0.34, 1.56, 0.64, 1)';
+      spideyWeb.setAttribute('x2', '40');
+      spideyWeb.setAttribute('y2', '72');
+      spideyBody.setAttribute('transform', 'translate(40,100)');
+    }
+
+    spideyHang.addEventListener('pointerup', releaseSpidey);
+    spideyHang.addEventListener('pointercancel', releaseSpidey);
   </script>
 </body>
 </html>
