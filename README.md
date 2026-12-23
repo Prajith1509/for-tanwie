@@ -1,4 +1,4 @@
-# MARVEL × Tanwie — Cute Interactive Dashboard ❤️⚡
+# MARVEL × Tanwie — Cute Interactive Dashboard 
 
 A mobile-friendly, Marvel-themed cute interactive dashboard featuring:
 - Bold **MARVEL** logo header (`Tanwie Edition`)
